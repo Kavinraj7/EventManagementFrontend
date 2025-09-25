@@ -1,0 +1,134 @@
+/* Reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body, html {
+  height: 100%;
+  background: #f5f7fb; /* soft professional background */
+}
+
+/* Center the login box */
+.login-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh; /* full viewport height */
+  padding: 20px;
+}
+
+/* Card container */
+.login-box {
+  background: #ffffff;
+  padding: 50px 40px;
+  border-radius: 12px;
+  width: 400px;
+  max-width: 90%;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
+  text-align: center;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.login-box:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+}
+
+/* Heading */
+.login-box h2 {
+  color: #003366; /* deep professional blue */
+  font-size: 28px;
+  margin-bottom: 30px;
+  letter-spacing: 0.5px;
+}
+
+/* Input fields */
+.login-box input {
+  width: 100%;
+  padding: 14px 16px;
+  margin: 12px 0;
+  border: 1px solid #d1d9e6;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.login-box input:focus {
+  border-color: #004aad;
+  box-shadow: 0 0 8px rgba(0, 74, 173, 0.25);
+}
+
+/* Login button */
+.login-box button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 15px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #004aad, #0060ff);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease, transform 0.2s ease;
+}
+
+.login-box button:hover {
+  background: linear-gradient(90deg, #0060ff, #0050dd);
+  transform: translateY(-2px);
+}
+
+/* Optional: separate style for "Register Now" button */
+.login-box button:last-of-type {
+  background: #ffffff;
+  color: #004aad;
+  border: 1px solid #004aad;
+  margin-top: 10px;
+}
+
+.login-box button:last-of-type:hover {
+  background: #004aad;
+  color: #ffffff;
+}
+
+/* Error messages */
+.login-box p {
+  margin-top: 15px;
+  font-size: 14px;
+  color: #e74c3c; /* red for errors */
+}
+
+/* Full screen overlay */
+.spinner-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  backdrop-filter: blur(5px); /* blur background */
+  background: rgba(0, 0, 0, 0.2); /* semi-transparent overlay */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999; /* make sure it's on top */
+}
+
+/* Large centered spinner */
+.spinner {
+  border: 8px solid #f3f3f3;
+  border-top: 8px solid #004aad; /* blue color */
+  border-radius: 50%;
+  width: 80px;
+  height: 80px;
+  animation: spin 1s linear infinite;
+}
+
+/* Spin animation */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

@@ -1,0 +1,190 @@
+/* Dark overlay */
+.event-creation {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%; 
+  height: 100%;
+  background: rgba(0,0,0,0.6); /* overlay */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+/* Big centered modal */
+.event-creation form {
+  background: #fff;
+  width: 80%;   /* leaves 10% margin on left/right */
+  height: 80%;  /* leaves 10% margin on top/bottom */
+  border-radius: 16px;
+  padding: 30px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 78px;
+  overflow-y: auto; /* allow scrolling if too much content */
+}
+.edetails{
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.ebuttons{
+    display:flex;
+    justify-content: space-between;
+}
+/* Input fields */
+.event-creation input {
+  padding: 14px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  outline: none;
+  font-size: 16px;
+  transition: border 0.2s ease, box-shadow 0.2s ease;
+}
+
+.event-creation input:focus {
+  border-color: #4f46e5;
+  box-shadow: 0 0 6px rgba(79,70,229,0.4);
+}
+
+/* Buttons */
+.event-creation button {
+  padding: 14px;
+  background: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.event-creation button:hover {
+  background: #3730a3;
+}
+
+/* Cancel button */
+.event-creation .cancel-btn {
+  background: #e5e7eb;
+  color: #111;
+}
+
+.event-creation .cancel-btn:hover {
+  background: #d1d5db;
+}
+/* Background overlay */
+.popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+/* Popup box */
+.popup-box {
+  background: #fff;
+  width: 420px;
+  max-width: 90%;
+  padding: 25px;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  animation: popupFade 0.3s ease-in-out;
+  text-align: center;
+}
+
+/* Heading */
+.popup-box h2 {
+  margin-bottom: 15px;
+  font-size: 22px;
+  color: #333;
+}
+
+/* Input + Select styling */
+.popup-box input,
+.popup-box select {
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+
+.popup-box input:focus,
+.popup-box select:focus {
+  border: 1px solid #007bff;
+  outline: none;
+}
+
+/* Button container */
+.button-group {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+}
+
+/* Submit button */
+.submit-btn {
+  flex: 1;
+  margin-right: 10px;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #28a745;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.submit-btn:hover {
+  background: #218838;
+}
+
+/* Close button */
+.close-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #ff4d4d;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.close-btn:hover {
+  background: #cc0000;
+}
+
+/* Animation */
+@keyframes popupFade {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.normal-table {
+    margin: 20px 0;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+
+
