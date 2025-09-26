@@ -53,6 +53,9 @@ export default function Landingpage() {
     const myevents = Event.filter(event => event.pid === parseInt(id))
     console.log(myevents)
 
+    // Currency formatter
+    const fmt = (v) => `₹${Number(v || 0).toLocaleString()}`;
+
     // displaying events based on filter
     const renderevents = (filteredevents, availability) => {
         return (
@@ -60,22 +63,24 @@ export default function Landingpage() {
                 {filteredevents.length > 0 ?
                     (filteredevents.map(event =>
                     (
-                        <div className="card" key={event.id}>
+                        <div className={event.pid && event.pid !== 0 ? "acceptedcard" : "card"} key={event.id}>
                             <h1>{event.name}</h1>
                             <div className="details">
-                                <h3>{event.location}</h3>
-                                <h3>{event.date}</h3>
-                                <h2>{event.budget}</h2>
+                                <div className="meta-col">
+                                    <div className="meta"><strong>Date:</strong> {event.date || '—'}</div>
+                                    <div className="meta"><strong>Location:</strong> {event.location || '—'}</div>
+                                </div>
+                                <h2>{fmt(event.budget)}</h2>
                             </div>
                             <div className="cardbuttons">
                                 <button onClick={() => { SetSelectedevent(event.id); setShowPopup(true); }}>View Details</button>
-                                {availability ?
-                                    (<button onClick={()=>{acceptevent(event.id,id)}}>Accept the event</button>) : (null)
-                                }
+                                {availability ? (
+                                    <button onClick={() => { acceptevent(event.id, id) }}>Accept the event</button>
+                                ) : null}
                             </div>
                         </div>
                     ))
-                    ) : (<div>No Events Found</div>)
+                    ) : (<div className="empty-state">No Events Found</div>)
                 }
             </div>
         );
@@ -104,6 +109,12 @@ export default function Landingpage() {
         window.location.replace("/login");
     };
 
+    // Derived stats and greeting
+    const totalEvents = Event.length;
+    const totalBudget = Event.reduce((sum, e) => sum + (Number(e.budget) || 0), 0);
+    const acceptedEvents = Event.filter(e => e.pid && e.pid !== 0).length;
+    const clientName = (typeof localStorage !== 'undefined' && (localStorage.getItem('username') || localStorage.getItem('name'))) || 'there';
+
     // HTML to display events and landing page
     return (
         <div className="event-page">
@@ -113,26 +124,41 @@ export default function Landingpage() {
                 </div>
                 <div className="navbar-right">
                     <button>Home</button>
-                    <button>Staff Management</button> 
                     <button onClick={handleLogout}>Logout</button>
                 </div>
             </nav>
             <header className="page-header">
-                <h1>My Event Dashboard</h1>
-                <p>Manage your events and explore what's available</p>
+                <div className="hero">
+                    <h1>Hey! {clientName}, Start Managing your events</h1>
+                    <p>Plan, budget and track everything in one beautiful dashboard</p>
+                </div>
+                <div className="stats-grid">
+                    <div className="stat-card">
+                        <span className="stat-label">Total Events</span>
+                        <span className="stat-value">{totalEvents}</span>
+                    </div>
+                    <div className="stat-card">
+                        <span className="stat-label">Total Budget</span>
+                        <span className="stat-value">{fmt(totalBudget)}</span>
+                    </div>
+                    <div className="stat-card">
+                        <span className="stat-label">Accepted</span>
+                        <span className="stat-value">{acceptedEvents}</span>
+                    </div>
+                </div>
             </header>
             <div className="Navopt">
                 <button onClick={() => setAvailability(false)}>My Events</button>
                 <button onClick={() => setAvailability(true)}>Available Events</button>
             </div>
             {Availability ? (renderevents(availableevents, Availability)) : (renderevents(myevents, Availability))}
-            {ShowPopup && <Showalltask eventid={Selectedevent} onClose={() => setShowPopup(false)} />};
+            {ShowPopup && <Showalltask eventid={Selectedevent} canEdit={!Availability} onClose={() => setShowPopup(false)} />}
         </div>
     );
 }
 
 // Component to apply on task pop up
-function Showalltask({ eventid, onClose }) {
+function Showalltask({ eventid, onClose, canEdit = false }) {
     console.log(eventid)
     const [Task, setTask] = useState([]);
     const [Statusupdate,setStatusUpdate] = useState(false);
@@ -185,31 +211,41 @@ function Showalltask({ eventid, onClose }) {
 
 
     // Editing the Status and Staff Name
-    const editable = (task) => {
+    const editable = (task, idx) => {
         console.log("got id",task)
         return (
             <tr key={task.id}>
-                <td>{task.id}</td>
+                <td>{idx + 1}</td>
                 <td>{task.type}</td>
                 <td>{task.details}</td>
                 <td>{task.budget}</td>
-                <td><select value={NewStatus} id="status" name="status" onChange={(e) => setNewStatus(e.target.value)}>
-                    <option value="Planner Accepted">Planner Accepted</option>
-                    <option value="Staff Assigned">Staff Assigned</option> 
-                    <option value="Completed">Completed</option>
-                </select></td> 
-                <td><select value={Staffid ? `${Staffid}|${Staffvalue}` : ""} id="staff" name="staff" onChange={(e) => {
+                <td>
+                    <div className="table-select">
+                        <select value={NewStatus} id="status" name="status" onChange={(e) => setNewStatus(e.target.value)}>
+                            <option value="Planner Accepted">Planner Accepted</option>
+                            <option value="Staff Assigned">Staff Assigned</option>
+                            <option value="Completed" disabled={!task.vname || !task.contact}>
+                                Completed {(!task.vname || !task.contact) ? '(requires vendor details)' : ''}
+                            </option>
+                        </select>
+                    </div>
+                </td> 
+                <td>
+                    <div className="table-select">
+                        <select value={Staffid ? `${Staffid}|${Staffvalue}` : ""} id="staff" name="staff" onChange={(e) => {
                     const [id, name] = e.target.value.split("|");
                     setStaffid(id);
                     setStaffvalue(name);
                 }}>
-                    <option value="">-- Select Staff --</option> 
-                    {Staffname.map(sn=>
-                        <option key={sn.id} value={`${sn.id}|${sn.name}`}>{sn.name}</option>)}
-                </select></td>
+                            <option value="">-- Select Staff --</option> 
+                            {Staffname.map(sn=>
+                                <option key={sn.id} value={`${sn.id}|${sn.name}`}>{sn.name}</option>)}
+                        </select>
+                    </div>
+                </td>
                 <td>{task.vname}</td>
                 <td>{task.contact}</td>
-                <td><button onClick={()=>{editstatus(task.id,NewStatus||task.status);
+                <td><button className="submit-btn" onClick={()=>{editstatus(task.id,NewStatus||task.status);
                     if(Staffid)
                     assignstaff(task.id,Staffid,Staffvalue);}}>Update</button></td>
             </tr>
@@ -219,6 +255,11 @@ function Showalltask({ eventid, onClose }) {
     //Pushing the Status Changes to DB and updating frontend
     const editstatus= async(taskid,status)=>{
         try{
+            const t = Task.find(x=>x.id===taskid);
+            if(status==="Completed" && (!t || !t.vname || !t.contact)){
+                alert("Please fill vendor name and contact before marking as Completed.");
+                return;
+            }
             const response = await axios.put(`${baseurl}/TaskStatus`,null, {params:{status,taskid},
                     headers: { Authorization: `Bearer ${localStorage.getItem("token")}`}
                 });
@@ -238,7 +279,16 @@ function Showalltask({ eventid, onClose }) {
                     headers: { Authorization: `Bearer ${localStorage.getItem("token")}`}
                 });
             console.log(response.data);
-            setTask(prevtask=>prevtask.map(task=>task.id===tid?{...task,staff:Sname}:task));
+            // Auto-set status to 'Staff Assigned' after assigning
+            try {
+                await axios.put(`${baseurl}/TaskStatus`, null, {
+                    params: { status: 'Staff Assigned', taskid: tid },
+                    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+                });
+            } catch (e) {
+                console.log('Failed to auto-update status to Staff Assigned', e);
+            }
+            setTask(prevtask=>prevtask.map(task=>task.id===tid?{...task,staff:Sname,status:'Staff Assigned'}:task));
         }catch(Error){
             console.log(Error);
         }
@@ -248,9 +298,11 @@ function Showalltask({ eventid, onClose }) {
     return (
         <div className="popup-overlay">
             <div className="popup-content">
-                <button className="close-btn" onClick={onClose}>✖</button>
-                <h2>Task Details</h2>
-                <table>
+                <div className="popup-header">
+                    <h2>Task Details</h2>
+                    <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">✖</button>
+                </div>
+                <table className="pretty-table">
                     <thead>
                         <tr>
                             <th>Task id</th>
@@ -264,20 +316,24 @@ function Showalltask({ eventid, onClose }) {
                         </tr>
                     </thead>
                     <tbody>
-                        {Task.map(t => (Statusupdate && Taskid===t.id?
-                        (editable(t)):(
+                        {Task.map((t, idx) => (Statusupdate && Taskid===t.id?
+                        (editable(t, idx)):(
                             <tr key={t.id}>
-                                <td>{t.id}</td>
+                                <td>{idx + 1}</td>
                                 <td>{t.type}</td>
                                 <td>{t.details}</td>
                                 <td>{t.budget}</td>
-                                <td>{t.status}</td>
+                                <td>
+                                    <div className="status-select"><select value={t.status} disabled><option>{t.status}</option></select></div>
+                                </td>
                                 <td>{t.staff}</td>
                                 <td>{t.vname}</td>
                                 <td>{t.contact}</td>
-                                {t.status==="Posted"?(null):(<td><button onClick={()=>{setStatusUpdate(true);setTaskid(t.id);setNewStatus(t.status)}}>Edit</button></td>)}
+                                {canEdit && t.status!=="Posted" ? (
+                                    <td><button className="submit-btn" onClick={()=>{setStatusUpdate(true);setTaskid(t.id);setNewStatus(t.status)}}>Edit</button></td>
+                                ) : null}
                             </tr>
-                        )))}
+                        ))) }
                     </tbody>
                 </table>
             </div>

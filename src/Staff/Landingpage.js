@@ -16,6 +16,7 @@ export default function LandingpageStaff() {
     const [Selectedevent, SetSelectedevent] = useState('');
     const [Message, setMessage] = useState('');
     const [ShowPopup, setShowPopup] = useState(false);
+    const [PendingMap, setPendingMap] = useState({}); // eid -> pending count
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -41,6 +42,27 @@ export default function LandingpageStaff() {
                 }));
                 setMessage("Events Fetched Successfully")
                 setEvent(fetchedevent);
+
+                // Build pending map: count tasks needing staff acceptance per event
+                try {
+                    const pending = {};
+                    await Promise.all(fetchedevent.map(async (ev) => {
+                        try {
+                            const r = await axios.get(`${baseurl}/showtasks`, {
+                                params: { eid: ev.id, sid: id },
+                                headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+                            });
+                            const tasks = r.data || [];
+                            // Pending if status is 'Planner Accepted' or 'Staff Assigned'
+                            pending[ev.id] = tasks.filter(t => (t.status === 'Planner Accepted' || t.status === 'Staff Assigned')).length;
+                        } catch (er) {
+                            pending[ev.id] = 0;
+                        }
+                    }));
+                    setPendingMap(pending);
+                } catch (er) {
+                    console.log('Failed to compute pending tasks map', er);
+                }
             } catch (e) {
                 console.log("Error Fetching Event");
                 setMessage("Events Fetching Failed")
@@ -48,9 +70,12 @@ export default function LandingpageStaff() {
         };
         fetchallevent();
     }, []);
-    const availableevents = Event.filter(e => e.estatus === "Planner Accepted")
+    const availableevents = Event.filter(e => (PendingMap[e.id] || 0) > 0);
     console.log(Event)
-    const myevents = Event.filter(e => e.estatus === "Staff Accepted")
+    // My Events: show all accepted events, even if there are pending tasks (so event appears in both tabs)
+    const myevents = Event.filter(e => e.estatus === "Staff Accepted");
+
+    const fmt = (v) => `₹${Number(v || 0).toLocaleString()}`;
 
     const renderevents = (filteredevents, availability) => {
         return (
@@ -58,12 +83,14 @@ export default function LandingpageStaff() {
                 {filteredevents.length > 0 ?
                     (filteredevents.map(event =>
                     (
-                        <div className="card" key={event.id}>
+                        <div className={event.estatus === "Staff Accepted" ? "acceptedcard" : "card"} key={event.id}>
                             <h1>{event.name}</h1>
                             <div className="details">
-                                <h3>{event.location}</h3>
-                                <h3>{event.date}</h3>
-                                <h2>{event.budget}</h2>
+                                <div className="meta-col">
+                                    <div className="meta"><strong>Date:</strong> {event.date || '—'}</div>
+                                    <div className="meta"><strong>Location:</strong> {event.location || '—'}</div>
+                                </div>
+                                <h2>{fmt(event.budget)}</h2>
                             </div>
                             <div className="cardbuttons">
                                 <button onClick={() => { SetSelectedevent(event.id); setShowPopup(true); }}>View Details</button>
@@ -73,7 +100,7 @@ export default function LandingpageStaff() {
                             </div>
                         </div>
                     ))
-                    ) : (<div>No Events Found</div>)
+                    ) : (<div className="empty-state">No Events Found</div>)
                 }
             </div>
         );
@@ -93,6 +120,8 @@ export default function LandingpageStaff() {
                         ev.id === eid ? { ...ev, estatus: "Staff Accepted" } : ev
                     )
                 );
+                // Decrement pending count for this event (there might be multiple pending tasks over time)
+                setPendingMap(prev => ({ ...prev, [eid]: Math.max(0, (prev[eid] || 0) - 1) }));
             }
             else {
                 console.log("Acceptance Failed");
@@ -107,6 +136,11 @@ export default function LandingpageStaff() {
         window.location.replace("/login");
     }
 
+    const totalEvents = Event.length;
+    const totalBudget = Event.reduce((sum, e) => sum + (Number(e.budget) || 0), 0);
+    const acceptedEvents = Event.filter(e => e.estatus === "Staff Accepted").length;
+    const clientName = (typeof localStorage !== 'undefined' && (localStorage.getItem('username') || localStorage.getItem('name'))) || 'there';
+
     return (
         <div className="event-page">
             <nav className="navbar">
@@ -115,26 +149,40 @@ export default function LandingpageStaff() {
                 </div>
                 <div className="navbar-right">
                     <button>Home</button>
-                    <button>Staff Management</button>
-                    <button>Contact</button>
                     <button onClick={handlelogout}>Logout</button>
                 </div>
             </nav>
             <header className="page-header">
-                <h1>My Event Dashboard</h1>
-                <p>Manage your events and explore what's available</p>
+                <div className="hero">
+                    <h1>Hey! {clientName}, Start Managing your events</h1>
+                    <p>Plan, budget and track everything in one beautiful dashboard</p>
+                </div>
+                <div className="stats-grid">
+                    <div className="stat-card">
+                        <span className="stat-label">Total Events</span>
+                        <span className="stat-value">{totalEvents}</span>
+                    </div>
+                    <div className="stat-card">
+                        <span className="stat-label">Total Budget</span>
+                        <span className="stat-value">{fmt(totalBudget)}</span>
+                    </div>
+                    <div className="stat-card">
+                        <span className="stat-label">Accepted</span>
+                        <span className="stat-value">{acceptedEvents}</span>
+                    </div>
+                </div>
             </header>
             <div className="Navopt">
                 <button onClick={() => setAvailability(false)}>My Events</button>
                 <button onClick={() => setAvailability(true)}>Available Events</button>
             </div>
             {Availability ? (renderevents(availableevents, Availability)) : (renderevents(myevents, Availability))}
-            {ShowPopup && <Showalltask eventid={Selectedevent} onClose={() => setShowPopup(false)} Staffid={id} />};
+            {ShowPopup && <Showalltask eventid={Selectedevent} onClose={() => setShowPopup(false)} Staffid={id} mode={Availability ? 'available' : 'all'} />}
         </div>
     );
 }
 
-function Showalltask({ eventid, onClose, Staffid }) {
+function Showalltask({ eventid, onClose, Staffid, mode = 'all' }) {
     console.log(eventid)
     const [Task, setTask] = useState([]);
     const [Statusupdate, setStatusUpdate] = useState(false);
@@ -164,32 +212,38 @@ function Showalltask({ eventid, onClose, Staffid }) {
                     vname: task.vendor_name,
                     contact: task.vendor_contact
                 }));
-                setTask(fetchedtask);
+                // If opened from Available tab, show only pending tasks needing acceptance
+                const pendingStatuses = ['Planner Accepted', 'Staff Assigned'];
+                setTask(mode === 'available' ? fetchedtask.filter(t => pendingStatuses.includes(t.status)) : fetchedtask);
             } catch (Error) {
                 console.log("Failed to fetch tasks", Error);
             }
         };
         fetchtasks(eventid, Staffid);
-    }, [eventid])
+    }, [eventid, mode])
 
 
 
     // Editing the Status
-    const editable = (task) => {
+    const editable = (task, idx) => {
         console.log("got id", task)
         return (
             <tr key={task.id}>
-                <td>{task.id}</td>
+                <td>{idx + 1}</td>
                 <td>{task.type}</td>
                 <td>{task.details}</td>
                 <td>{task.budget}</td>
-                <td><select value={NewStatus} id="status" name="status" onChange={(e) => setNewStatus(e.target.value)}>
-                    <option value="Staff Accepted">Staff Accepted</option>
-                    <option value="Vendor Assigned">Vendor Assigned</option>
-                </select></td>
-                <td><input type="text" value={Vendorname} id="vendorname" name="vendorname" onChange={(e) => setVendorname(e.target.value)} /></td>
-                <td><input type="tel" value={Vendorcontact} id="vendorcontact" name="vendorcontact" onChange={(e) => setVendorContact(e.target.value)} /></td>
-                <td><button onClick={() => editstatus(task.id, NewStatus, Vendorname, Vendorcontact || task.status)}>Update</button></td>
+                <td>
+                    <div className="table-select">
+                        <select value={NewStatus} id="status" name="status" onChange={(e) => setNewStatus(e.target.value)}>
+                            <option value="Staff Accepted">Staff Accepted</option>
+                            <option value="Vendor Assigned">Vendor Assigned</option>
+                        </select>
+                    </div>
+                </td>
+                <td><input className="table-input" type="text" value={Vendorname} id="vendorname" name="vendorname" placeholder="Vendor name" onChange={(e) => setVendorname(e.target.value)} /></td>
+                <td><input className="table-input" type="tel" value={Vendorcontact} id="vendorcontact" name="vendorcontact" placeholder="Contact number" pattern="[0-9]{10}" maxLength={10} onChange={(e) => setVendorContact(e.target.value)} /></td>
+                <td><button className="submit-btn" onClick={() => editstatus(task.id, NewStatus, Vendorname, Vendorcontact)}>Update</button></td>
             </tr>
         );
     }
@@ -197,20 +251,36 @@ function Showalltask({ eventid, onClose, Staffid }) {
     //Pushing the Status Changes to DB and updating frontend
     const editstatus = async (taskid, status, vname, vcontact) => {
         try {
+            // Validate contact if provided: must be 10 digits
+            if (vcontact && !/^\d{10}$/.test(String(vcontact))) {
+                alert('Please enter a valid 10-digit contact number.');
+                return;
+            }
+            // Guard: can't set Vendor Assigned without vendor details
+            if (status === 'Vendor Assigned' && (!vname || !vcontact)) {
+                alert('Please provide vendor name and contact to mark as Vendor Assigned.');
+                return;
+            }
+
+            // If vendor details provided, auto-mark as Vendor Assigned
+            const computedStatus = (vname && vcontact) ? 'Vendor Assigned' : status;
+
             const response = await axios.put(`${baseurl}/TaskStatus`, null, {
-                params: { status, taskid },
+                params: { status: computedStatus, taskid },
                 headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
             });
-            const response1 = await axios.put(`${baseurl}/updatevendors`, null, {
-                params: { task_id: taskid, name: vname, contact: vcontact },
-                headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
-            });
-            const statuses1 = response1.data;
-            const statuses = response.data;
-            console.log(statuses)
-            console.log(statuses1)
+
+            // Update vendor details only if provided
+            if (vname || vcontact) {
+                await axios.put(`${baseurl}/updatevendors`, null, {
+                    params: { task_id: taskid, name: vname, contact: vcontact },
+                    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+                });
+            }
+
+            console.log(response.data);
             setStatusUpdate(false)
-            setTask(prevtask => prevtask.map(task => task.id === taskid ? { ...task, status, vname: Vendorname, contact: Vendorcontact } : task));
+            setTask(prevtask => prevtask.map(task => task.id === taskid ? { ...task, status: computedStatus, vname: vname || task.vname, contact: vcontact || task.contact } : task));
             setVendorname('')
             setVendorContact('')
             setNewStatus('')
@@ -224,9 +294,11 @@ function Showalltask({ eventid, onClose, Staffid }) {
     return (
         <div className="popup-overlay">
             <div className="popup-content">
-                <button className="close-btn" onClick={onClose}>✖</button>
-                <h2>Task Details</h2>
-                <table>
+                <div className="popup-header">
+                    <h2>Task Details</h2>
+                    <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">✖</button>
+                </div>
+                <table className="pretty-table">
                     <thead>
                         <tr>
                             <th>Task id</th>
@@ -239,17 +311,19 @@ function Showalltask({ eventid, onClose, Staffid }) {
                         </tr>
                     </thead>
                     <tbody>
-                        {Task.map(t => (Statusupdate && Taskid === t.id ?
-                            (editable(t)) : (
+                        {Task.map((t, idx) => (Statusupdate && Taskid === t.id ?
+                            (editable(t, idx)) : (
                                 <tr key={t.id}>
-                                    <td>{t.id}</td>
+                                    <td>{idx + 1}</td>
                                     <td>{t.type}</td>
                                     <td>{t.details}</td>
                                     <td>{t.budget}</td>
-                                    <td>{t.status}</td>
+                                    <td><div className="status-select"><select value={t.status} disabled><option>{t.status}</option></select></div></td>
                                     <td>{t.vname}</td>
                                     <td>{t.contact}</td>
-                                    {t.status === "Staff Accepted" ? (<td><button onClick={() => { setStatusUpdate(true); setTaskid(t.id); setNewStatus(t.status); setVendorname(''); setVendorContact(''); }}>Edit</button></td>) : (null)}
+                                    {mode !== 'available' ? (
+                                        <td><button className="submit-btn" onClick={() => { setStatusUpdate(true); setTaskid(t.id); setNewStatus(t.status); setVendorname(t.vname || ''); setVendorContact(t.contact || ''); }}>Edit</button></td>
+                                    ) : null}
                                 </tr>
                             )))}
                     </tbody>

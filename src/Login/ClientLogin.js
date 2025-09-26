@@ -15,7 +15,7 @@ const ClientLogin = () => {
 
     try {
       const res = await API.post("/auth/login", { username, password });
-      const { token, role, id } = res.data;
+      const { token, role, id} = res.data;
 
       if (!token || !role || !id) {
         setError("Login failed: no token or roles received.");
